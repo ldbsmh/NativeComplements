@@ -119,6 +119,50 @@ public class SettingsBackupTest {
         assertEquals("[\"优惠\"]",prefs("sms_blocking").getString("sim1_keywords",""));assertFalse(prefs("corner").getBoolean("enabled",true));
     }
 
+    @Test public void fingerprintGridSlidersAndOutdoorSettingsRoundTrip()throws Exception{
+        String values="{\"hide_udfps_background\":false,\"hide_udfps_foreground\":true,\"udfps_size\":135,"
+                +"\"qs_brightness_visibility\":1,\"qs_adaptive_brightness_shortcut\":1,\"qs_media_slider\":1,"
+                +"\"qs_volume_compact\":1,\"qs_slider_layout\":1,\"qs_volume_unmute\":35,"
+                +"\"qs_grid_round_tiles\":1,\"qs_grid_portrait_columns\":5,\"qs_grid_portrait_rows\":4,"
+                +"\"qs_grid_portrait_compact_rows\":2,\"qs_grid_landscape_columns\":7,\"qs_grid_landscape_rows\":3,"
+                +"\"qs_grid_landscape_compact_rows\":1,\"qs_grid_label_size\":95,\"qs_grid_secondary_label_size\":85,"
+                +"\"outdoor_refresh_enabled\":true,\"outdoor_refresh_trigger\":\"LIGHT\","
+                +"\"outdoor_refresh_brightness\":90,\"outdoor_refresh_light\":9000}";
+        SettingsBackup.restore(context,SettingsBackup.parse(backup("{\"landscape_shade\":"+values+"}")));
+        byte[] exported=SettingsBackup.export(context);
+        prefs("landscape_shade").edit().clear().commit();
+        int observer=observe(".shade/outdoor-refresh");
+        SettingsBackup.restore(context,SettingsBackup.parse(exported));
+        var expected=new JSONObject(values);
+        for(var keys=expected.keys();keys.hasNext();){String key=keys.next();assertEquals(key,expected.get(key),prefs("landscape_shade").getAll().get(key));}
+        assertEquals(1,observers.get(observer).get());
+        var read=dev.local.sunwindowdemo.features.shade.ShadeStore.read(context);
+        assertTrue(read.getBoolean("hideUdfpsForeground"));assertEquals(135,read.getInt("udfpsSize"));
+        assertEquals(5,read.getInt("qs_grid_portrait_columns"));assertEquals(35,read.getInt("qs_volume_unmute"));
+        assertThrows(IllegalArgumentException.class,()->SettingsBackup.parse(value("landscape_shade","udfps_size","201")));
+        assertThrows(IllegalArgumentException.class,()->SettingsBackup.parse(value("landscape_shade","outdoor_refresh_trigger","\"UNKNOWN\"")));
+    }
+
+    @Test public void headsetPercentageAndLegacyBackupsRestoreTheirUnits(){
+        var audio=app.getSystemService(android.media.AudioManager.class);
+        org.robolectric.Shadows.shadowOf(audio).setStreamMaxVolume(15);
+        prefs("suggestions").edit().putInt("headset_volume_percent",75).commit();
+        SettingsBackup.restore(context,SettingsBackup.parse(value("suggestions","headset_volume_limit","3")));
+        var legacy=dev.local.sunwindowdemo.features.suggestions.SuggestionStore.read(context);
+        assertEquals(3,legacy.getInt("headset_volume_limit"));
+        assertEquals(20,legacy.getInt("headset_volume_percent"));
+        dev.local.sunwindowdemo.features.suggestions.SuggestionStore.setHeadsetVolumePercent(context,40);
+        byte[] exported=SettingsBackup.export(context);
+        assertFalse(new String(exported,StandardCharsets.UTF_8).contains("headset_volume_limit"));
+        prefs("suggestions").edit().remove("headset_volume_percent").putInt("headset_volume_limit",2).commit();
+        SettingsBackup.restore(context,SettingsBackup.parse(exported));
+        var percent=dev.local.sunwindowdemo.features.suggestions.SuggestionStore.read(context);
+        assertEquals(40,percent.getInt("headset_volume_percent"));
+        assertFalse(percent.containsKey("headset_volume_limit"));
+        for(int invalid:new int[]{0,101})assertThrows(IllegalArgumentException.class,
+                ()->SettingsBackup.parse(value("suggestions","headset_volume_percent",Integer.toString(invalid))));
+    }
+
     @Test public void structuredRulesOrderedListsLegacyNumbersAndMigrationRoundTrip(){
         String rules="{\"example.one\":{\"mode\":\"STRICT\",\"batch\":\"FREEZE\",\"processes\":{\"example.one:worker\":\"TRIM\"},\"keep_active\":true,\"protect_background\":true}}";
         String locks="{\"example.one\":{\"delay\":30,\"budget\":15,\"period\":60},\"example.two\":false}";

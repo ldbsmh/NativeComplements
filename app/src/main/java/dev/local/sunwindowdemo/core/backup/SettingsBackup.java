@@ -246,7 +246,10 @@ public final class SettingsBackup {
                         dev.local.sunwindowdemo.features.shade.ShadeStore.AUTHORITY + "/app_volume"), null);
                 broadcast(context, MODULE + ".SHADE_CHANGED", SYSTEM_UI);
                 for (String host : LauncherTargets.targets(context)) broadcast(context, MODULE + ".SHADE_CHANGED", host);
-                IconLayerStore.refresh(context); break;
+                IconLayerStore.refresh(context);
+                context.getContentResolver().notifyChange(android.net.Uri.parse("content://" +
+                        dev.local.sunwindowdemo.features.shade.ShadeStore.AUTHORITY + "/outdoor-refresh"), null);
+                break;
             case "edge_touch": broadcast(context, MODULE + ".EDGE_TOUCH_CHANGED", SYSTEM_UI); break;
             case "game_mode":
                 broadcast(context, MODULE + ".GAMEMODE_CHANGED", SYSTEM_UI);
@@ -346,7 +349,15 @@ public final class SettingsBackup {
         Map<String, Field> shade = group(groups, "landscape_shade");
         bools(shade, "enabled", "signal_display", "merge_signal_icons", "drawer_monet", "cover_monet", "desktop_double_tap_sleep", "lockscreen_double_tap_sleep", "floating_call_refresh", "app_volume", "app_volume_percentage");
         shade.put("status_bar_offset", number(-32, 32)); shade.put("notification_icon_scale", number(80, 120)); shade.put("system_icon_scale", number(80, 120));
+        bools(shade, "hide_udfps_background", "hide_udfps_foreground");
+        shade.put("udfps_size", number(50, 200));
         bools(group(groups, "navbar_immersive"), "enabled");
+        shade.put("qs_brightness_visibility", number(0, 2));
+        shade.put("qs_adaptive_brightness_shortcut", number(0, 1));
+        shade.put("qs_media_slider", number(0, 1));
+        shade.put("qs_volume_compact", number(0, 1));
+        shade.put("qs_slider_layout", number(0, 1));
+        shade.put("qs_volume_unmute", number(1, 100));
         Map<String, Field> edge = group(groups, "edge_touch"); bools(edge, "enabled", "left_enabled", "right_enabled");
         edge.put("left_width_dp", number(1, 48)); edge.put("right_width_dp", number(1, 48));
         edge.put("height_percent", number(20, 100)); edge.put("position_percent", number(0, 100)); edge.put("corner_dp", number(0, 64));
@@ -363,10 +374,15 @@ public final class SettingsBackup {
         Map<String, Field> suggestion = group(groups, "suggestions");
         bools(suggestion, "enabled", "torch", "bluetooth", "headset_volume", "otp", "links", "maps", "awake", "hide_sms", "window", "rotate", "right");
         suggestion.put("headset_volume_limit", number(1, 150));
+        suggestion.put("headset_volume_percent", number(1, 100));
         suggestion.put("delay", number(50, 500)); suggestion.put("duration", number(5, 300)); suggestion.put("size", number(32, 80));
         suggestion.put("bluetooth_app", string(value -> ((String) value).isEmpty() ? value : packageName(value)));
         Map<String, Field> motion = group(groups, "motion_access"); bools(motion, "enabled"); motion.put("default_mode", number(0, 2));
         motion.put("rules", structured(value -> { Map<String, Object> map = packageMap(value, 300); for (Object mode : map.values()) integer(mode, 0, 2); return value; }));
+        bools(shade, "outdoor_refresh_enabled");
+        shade.put("outdoor_refresh_trigger", choice("MANUAL", "BRIGHTNESS", "LIGHT"));
+        shade.put("outdoor_refresh_brightness", number(1, 100));
+        shade.put("outdoor_refresh_light", number(100, 30_000));
         Map<String, Field> background = group(groups, "background_management"); bools(background, "enabled", "background_wake_locks_enabled");
         background.put("rules", structured(SettingsBackup::backgroundRules)); background.put("background_wake_locks", structured(SettingsBackup::wakeLocks));
         Map<String, Field> icon = group(groups, "icon_layers"); bools(icon, "enabled", "notifications"); icon.put("mode", number(0, 2)); icon.put("originals", packages(512));
@@ -378,6 +394,15 @@ public final class SettingsBackup {
                 if (name.equals("sms_blocking")) blocking.put(slot + "keywords", structured(value -> ruleList(value, true, true)));
             }
         }
+        shade.put("qs_grid_round_tiles", number(0, 1));
+        shade.put("qs_grid_portrait_columns", number(0, 6));
+        shade.put("qs_grid_portrait_rows", number(0, 6));
+        shade.put("qs_grid_portrait_compact_rows", number(0, 3));
+        shade.put("qs_grid_landscape_columns", number(0, 8));
+        shade.put("qs_grid_landscape_rows", number(0, 6));
+        shade.put("qs_grid_landscape_compact_rows", number(0, 3));
+        shade.put("qs_grid_label_size", number(70, 130));
+        shade.put("qs_grid_secondary_label_size", number(70, 130));
         return groups;
     }
 

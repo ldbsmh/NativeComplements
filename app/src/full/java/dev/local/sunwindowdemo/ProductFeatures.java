@@ -20,15 +20,19 @@ final class ProductFeatures {
         dev.local.sunwindowdemo.features.background.BackgroundHost.install(module,loader,note);
         dev.local.sunwindowdemo.features.callrefresh.FloatingCallRefresh.install(module,loader,note);
         AppVolumeHost.install(module,loader,note);
+        dev.local.sunwindowdemo.features.shade.OutdoorRefreshModule.install(module,loader);
     }
     static void installSystemUi(XposedModule module,ClassLoader loader,Consumer<String> note){
         dev.local.sunwindowdemo.features.shade.LandscapeShade.install(module,loader,note);
+        dev.local.sunwindowdemo.features.shade.NativeQsSliders.install(module,loader);
         dev.local.sunwindowdemo.features.shade.StatusBarOffset.install(module,loader,note);
         dev.local.sunwindowdemo.features.shade.WifiSignalVisibility.install(module,loader,note);
         dev.local.sunwindowdemo.features.shade.SignalDisplay.install(module,loader,note);
         dev.local.sunwindowdemo.features.appvolume.MediaVolumeModule.install(module,loader,note);
         LockscreenDoubleTap.install(module,loader,note);
+        dev.local.sunwindowdemo.features.shade.LockscreenFingerprintLayers.install(module,loader,note);
         RotationSuggestion.install(module,loader,note);
+        dev.local.sunwindowdemo.features.shade.NativeQsGridHost.install(module,loader,note);
     }
     static void installNotifications(XposedModule module,ClassLoader loader,Consumer<String> note){
         installSuggestionNotifications(module,loader,note);
@@ -40,6 +44,7 @@ final class ProductFeatures {
         try{dev.local.sunwindowdemo.features.shade.StatusBarOffset.connect(app);}
         catch(RuntimeException unavailable){note.accept("STATUS_BAR_CONNECT_FAILED "+unavailable.getClass().getSimpleName());}
         dev.local.sunwindowdemo.features.shade.SignalDisplay.connect(app);
+        dev.local.sunwindowdemo.features.shade.NativeQsSliders.connect(app);
         DesktopSleepHost.connect(app,note);
         LockscreenDoubleTap.connect(app,note);
         RotationSuggestion.connect(app);
