@@ -1,19 +1,14 @@
 package dev.local.sunwindowdemo.features.barrage
 
 import android.content.SharedPreferences
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.local.sunwindowdemo.LaunchableApp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.selection.selectable
@@ -66,27 +61,12 @@ private fun BarrageSettings(onHistory: () -> Unit = {}) {
 }
 
 @Composable
-internal fun BarrageAppIcon(app: LaunchableApp?) {
-    val bitmap = remember(app?.packageName, app?.icon) {
-        app?.icon?.let { drawable ->
-            Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888).also {
-                val old = android.graphics.Rect(drawable.bounds)
-                drawable.setBounds(0, 0, 96, 96)
-                drawable.draw(Canvas(it))
-                drawable.bounds = old
-            }.asImageBitmap()
-        }
-    }
-    if (bitmap == null) Glyph("apps") else Image(bitmap, null, Modifier.size(42.dp))
-}
-
-@Composable
 private fun BarrageColorRow(value: Int, onChange: (Int) -> Unit) {
     val colors=listOf("白色" to 0xFFFFFFFF,"黄色" to 0xFFFFE082,"橙色" to 0xFFFFAB91,"紫色" to 0xFFB39DDB,
         "青色" to 0xFF80DEEA,"绿色" to 0xFFA5D6A7,"蓝色" to 0xFF90CAF9,"粉色" to 0xFFF48FB1)
     val shape=CircleShape
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).selectableGroup()
-        .background(MaterialTheme.colorScheme.surfaceContainerLow).padding(horizontal=16.dp,vertical=14.dp),
+        .background(MaterialTheme.colorScheme.surfaceBright).padding(horizontal=16.dp,vertical=14.dp),
         verticalArrangement=Arrangement.spacedBy(12.dp)) {
         Text("文字颜色", style=MaterialTheme.typography.titleMedium)
         colors.chunked(4).forEach { row ->

@@ -45,10 +45,24 @@ final class ShareWindow {
             ||ActivityOptions.class.getDeclaredMethod("getLaunchRootTask").invoke(options)!=null
             ||ActivityOptions.class.getDeclaredMethod("getLaunchTaskFragmentToken").invoke(options)!=null);
     }
+    /** Only a real share sheet, not a chooser wrapping a picker, installer, or VIEW. */
+    static boolean shareChooserIntent(Intent intent){
+        if(intent==null||!Intent.ACTION_CHOOSER.equals(intent.getAction()))return false;
+        int separateTask=Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_MULTIPLE_TASK|Intent.FLAG_ACTIVITY_NEW_DOCUMENT
+            |Intent.FLAG_ACTIVITY_CLEAR_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_TASK_ON_HOME
+            |Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT|Intent.FLAG_ACTIVITY_REORDER_TO_FRONT|Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED;
+        if((intent.getFlags()&separateTask)!=0)return false;
+        Intent shared=intent.getParcelableExtra(Intent.EXTRA_INTENT,Intent.class);
+        return shared!=null&&(Intent.ACTION_SEND.equals(shared.getAction())||Intent.ACTION_SEND_MULTIPLE.equals(shared.getAction()));
+    }
     static boolean installerIntent(Intent intent){
-        return intent!=null&&("application/vnd.android.package-archive".equalsIgnoreCase(intent.getType())
-            ||"android.intent.action.INSTALL_PACKAGE".equals(intent.getAction())
-            ||"android.content.pm.action.CONFIRM_INSTALL".equals(intent.getAction()));
+        if(intent==null)return false;
+        String action=intent.getAction();
+        // Sharing an APK file does not ask the receiving app to install it.
+        if(Intent.ACTION_SEND.equals(action)||Intent.ACTION_SEND_MULTIPLE.equals(action))return false;
+        return "application/vnd.android.package-archive".equalsIgnoreCase(intent.getType())
+            ||"android.intent.action.INSTALL_PACKAGE".equals(action)
+            ||"android.content.pm.action.CONFIRM_INSTALL".equals(action);
     }
     static boolean nativeFullscreenIntent(Intent intent){
         if(intent==null)return false;

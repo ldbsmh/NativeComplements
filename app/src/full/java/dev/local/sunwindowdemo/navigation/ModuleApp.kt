@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package dev.local.sunwindowdemo.navigation
 
 import androidx.compose.foundation.layout.*
@@ -31,6 +33,7 @@ import dev.local.sunwindowdemo.features.edgetouch.EdgeTouchScreen
 import dev.local.sunwindowdemo.features.floatingwindow.ui.*
 import dev.local.sunwindowdemo.features.barrage.BarrageHistoryScreen
 import dev.local.sunwindowdemo.features.barrage.BarrageScreen
+import dev.local.sunwindowdemo.features.background.BackgroundAdvancedScreen
 import dev.local.sunwindowdemo.features.background.BackgroundAppActions
 import dev.local.sunwindowdemo.features.background.BackgroundAppScreen
 import dev.local.sunwindowdemo.features.background.BackgroundWakeLockScreen
@@ -63,6 +66,7 @@ fun ModuleApp(
     appPackage: String? = null,
     openIconApp: (String) -> Unit = {},
     openBackgroundApp: (String) -> Unit = {},
+    openBackgroundAdvanced: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
     var iconBatch by rememberSaveable { mutableStateOf(false) }
@@ -80,9 +84,10 @@ fun ModuleApp(
     var query by rememberSaveable(page) { mutableStateOf("") }
     var searching by rememberSaveable(page) { mutableStateOf(false) }
     var appsTab by rememberSaveable { mutableStateOf(true) }
+    val processSearch = page == Page.BackgroundAdvanced
     val searchable = windowExclusions || when (page) {
         Page.GameMode, Page.Motion, Page.IconLayers, Page.Blocked, Page.Background,
-        Page.BackgroundWakeLocks -> true
+        Page.BackgroundWakeLocks, Page.BackgroundAdvanced -> true
         Page.GameQuick -> appsTab
         else -> false
     }
@@ -99,24 +104,28 @@ fun ModuleApp(
         },
         onBack = if (searchOpen) ::closeSearch else if (windowExclusions) ({ windowExclusions = false }) else if (page == Page.Home) null else if (selectingIcons) ({ cancelIconBatch() }) else back,
         expandedTitle = !selectingIcons && !searchOpen,
-        titleContent = if (searchOpen) ({ AppQueryField(query) { query = it } }) else null,
+        titleContent = if (searchOpen) ({
+            if (processSearch) AppQueryField(query, placeholder = "搜索进程") { query = it }
+            else AppQueryField(query) { query = it }
+        }) else null,
         actions = {
             if (page == Page.About) HostRestartActions()
             if (windowExclusions) Box {
                 IconButton(onClick = { appListMenu = true }) {
                     Icon(Icons.Default.MoreVert, contentDescription = "应用列表选项")
                 }
-                DropdownMenu(appListMenu, onDismissRequest = { appListMenu = false }) {
-                    DropdownMenuItem(text = { Text("显示系统应用") },
+                SettingsMenu(appListMenu, onDismissRequest = { appListMenu = false }) {
+                    DropdownMenuItem(checked = showSystemApps, shapes = MenuDefaults.itemShapes(),
+                        colors = MenuDefaults.selectableItemColors(), text = { Text("显示系统应用") },
                         leadingIcon = { Checkbox(showSystemApps, onCheckedChange = null) },
-                        onClick = { showSystemApps = !showSystemApps; appListMenu = false })
+                        onCheckedChange = { showSystemApps = it; appListMenu = false })
                 }
             }
             if (searchable && !searchOpen) IconButton(onClick = { searching = true }) {
-                Icon(Icons.Default.Search, contentDescription = "搜索应用")
+                Icon(Icons.Default.Search, contentDescription = if (processSearch) "搜索进程" else "搜索应用")
             }
             if (!searchOpen) {
-            if (page == Page.BackgroundApp && appPackage != null) BackgroundAppActions(appPackage)
+            if (page == Page.BackgroundAdvanced && appPackage != null) BackgroundAppActions(appPackage)
             if (page == Page.Motion) MotionActions()
             if (page == Page.SystemControls) HostRestartActions(systemUiOnly = true)
             if (selectingIcons) {
@@ -183,7 +192,8 @@ fun ModuleApp(
                             SettingRow("短信记录", onClick = { navigate(Page.SmsRecords) })
                         }
                     }
-                    Page.BackgroundApp -> BackgroundAppScreen(appPackage)
+                    Page.BackgroundApp -> BackgroundAppScreen(appPackage, openBackgroundAdvanced)
+                    Page.BackgroundAdvanced -> BackgroundAdvancedScreen(appPackage)
                     Page.Window -> {
                         WindowScreen(controller.preferences, navigate, controller::toggleControl,
                             enablePrompt = controller.enablePrompt, enableChecking = controller.enableChecking,
@@ -235,9 +245,10 @@ private fun MotionActions() {
     var expanded by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { expanded = true }) { Icon(Icons.Default.MoreVert, contentDescription = "批量设置") }
-        DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
+        SettingsMenu(expanded, onDismissRequest = { expanded = false }) {
             listOf("全部允许使用", "全部前 7 秒限制", "全部始终限制").forEachIndexed { mode, label ->
-                DropdownMenuItem(text = { Text(label) }, onClick = { MotionStore.all(context, mode); expanded = false })
+                DropdownMenuItem(shape = MenuDefaults.standaloneItemShape,
+                colors = MenuDefaults.selectableItemColors(), text = { Text(label) }, onClick = { MotionStore.all(context, mode); expanded = false })
             }
         }
     }
@@ -255,9 +266,11 @@ private fun IconLayerActions(onBatch: () -> Unit) {
     }) { Icon(Icons.Default.Refresh, contentDescription = "刷新图标") }
     Box {
         IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, contentDescription = "更多") }
-        DropdownMenu(menu, onDismissRequest = { menu = false }) {
-            DropdownMenuItem(text = { Text("批量设置") }, onClick = { menu = false; onBatch() })
-            DropdownMenuItem(text = { Text("移除图标库") }, onClick = { menu = false; remove = true })
+        SettingsMenu(menu, onDismissRequest = { menu = false }) {
+            DropdownMenuItem(shape = MenuDefaults.standaloneItemShape,
+                colors = MenuDefaults.selectableItemColors(), text = { Text("批量设置") }, onClick = { menu = false; onBatch() })
+            DropdownMenuItem(shape = MenuDefaults.standaloneItemShape,
+                colors = MenuDefaults.selectableItemColors(), text = { Text("移除图标库") }, onClick = { menu = false; remove = true })
         }
     }
     if (remove) AlertDialog(

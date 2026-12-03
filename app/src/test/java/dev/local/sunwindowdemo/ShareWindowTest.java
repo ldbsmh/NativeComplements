@@ -13,6 +13,17 @@ import static org.junit.Assert.*;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk=35)
 public class ShareWindowTest {
+    @Test public void shareSheetExceptionOnlyMatchesSendAndSendMultiple(){
+        for(String action:new String[]{Intent.ACTION_SEND,Intent.ACTION_SEND_MULTIPLE}){
+            Intent chooser=Intent.createChooser(new Intent(action).setType("application/vnd.android.package-archive"),null);
+            assertTrue(ShareWindow.shareChooserIntent(chooser));
+            assertFalse(ShareWindow.eligibleIntent(chooser,true));
+            chooser.addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+            assertFalse(ShareWindow.shareChooserIntent(chooser));
+        }
+        assertFalse(ShareWindow.shareChooserIntent(Intent.createChooser(new Intent(Intent.ACTION_VIEW),null)));
+        assertFalse(ShareWindow.shareChooserIntent(new Intent(Intent.ACTION_CHOOSER).putExtra(Intent.EXTRA_INTENT,"not an intent")));
+    }
     @Test public void ordinaryCrossAppIntentsAreEligibleButSystemInteractionsAreNot(){
         assertTrue(ShareWindow.eligibleIntent(new Intent(Intent.ACTION_SEND),false));
         assertTrue(ShareWindow.eligibleIntent(new Intent(Intent.ACTION_SEND_MULTIPLE),false));
@@ -50,6 +61,16 @@ public class ShareWindowTest {
         assertFalse(ShareWindow.nativeFullscreenIntent(new Intent("sample.app.PAY").setPackage("com.example.payment")));
         assertTrue(ShareWindow.eligibleIntent(new Intent("sample.app.PAY").setPackage("org.example.payment"),false));
         assertFalse(ShareWindow.eligibleIntent(new Intent("android.app.action.CONFIRM_DEVICE_CREDENTIAL"),false));
+    }
+    @Test public void apkFileSharingDoesNotUseInstallerRouting(){
+        for (String action : new String[]{Intent.ACTION_SEND, Intent.ACTION_SEND_MULTIPLE}) {
+            Intent share=new Intent(action).setType("application/vnd.android.package-archive")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            assertFalse(ShareWindow.installerIntent(share));
+            assertFalse(ShareWindow.nativeFullscreenIntent(share));
+            assertTrue(ShareWindow.eligibleIntent(share,true));
+            assertTrue(ShareWindow.eligibleIntent(share,false));
+        }
     }
     @Test public void earlyRoutingCopiesOptionsWithoutChangingTheOriginal()throws Exception{
         ActivityOptions original=ActivityOptions.makeBasic().setLaunchBounds(new Rect(10,20,110,220));

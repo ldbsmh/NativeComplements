@@ -25,7 +25,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun ComplementsTheme(dark: Boolean = isSystemInDarkTheme(), dynamic: Boolean = true, content: @Composable () -> Unit) {
+fun ComplementsTheme(dark: Boolean = isSystemInDarkTheme(), dynamic: Boolean = true,
+                     transparentWindow: Boolean = false, content: @Composable () -> Unit) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -54,10 +55,10 @@ fun ComplementsTheme(dark: Boolean = isSystemInDarkTheme(), dynamic: Boolean = t
         var current = context
         while (current is ContextWrapper && current !is Activity) current = current.baseContext
         val window = (current as? Activity)?.window
-        if (window != null) {
+        if (window != null && !transparentWindow) {
             // Insets and transition gaps must use the same dynamic surface as the pages.
-            window.setBackgroundDrawable(ColorDrawable(colors.surface.toArgb()))
-            val darkIcons = colors.surface.luminance() > .5f
+            window.setBackgroundDrawable(ColorDrawable(colors.surfaceContainer.toArgb()))
+            val darkIcons = colors.surfaceContainer.luminance() > .5f
             WindowCompat.getInsetsController(window, view).apply {
                 isAppearanceLightStatusBars = darkIcons
                 isAppearanceLightNavigationBars = darkIcons
